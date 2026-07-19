@@ -5,24 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LD5523 Design Tool</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #0c0e14;
-      --surface: #141820;
-      --surface2: #1c2230;
-      --surface3: #242c3d;
-      --border: #2a3347;
-      --text: #e8ecf4;
-      --muted: #7d8ba3;
-      --accent: #6366f1;
-      --accent-light: #818cf8;
-      --accent-glow: rgba(99, 102, 241, 0.15);
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --info: #06b6d4;
-      --input-bg: #1a2030;
+      --bg: #f0f4f8;
+      --surface: #ffffff;
+      --surface2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #4f46e5;
+      --accent-light: #6366f1;
+      --accent-bg: #eef2ff;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --info: #0284c7;
+      --chart-grid: #e2e8f0;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -35,139 +38,123 @@
       min-height: 100vh;
     }
 
-    /* Header */
     .header {
-      background: linear-gradient(135deg, #1a1f2e 0%, #0c0e14 60%, #12141c 100%);
-      border-bottom: 1px solid var(--border);
-      padding: 1.25rem 2rem;
+      background: linear-gradient(135deg, #312e81 0%, #4f46e5 50%, #6366f1 100%);
+      color: #fff;
+      padding: 1.1rem 2rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      backdrop-filter: blur(12px);
+      box-shadow: 0 2px 12px rgba(79, 70, 229, 0.25);
     }
 
-    .header-left h1 {
-      font-size: 1.35rem;
-      font-weight: 700;
-      background: linear-gradient(135deg, #e8ecf4, #818cf8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    .header-left p {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 0.15rem;
-    }
-
+    .header h1 { font-size: 1.3rem; font-weight: 700; }
+    .header p { font-size: 0.82rem; opacity: 0.85; margin-top: 0.1rem; }
     .header-badge {
-      background: var(--accent-glow);
-      border: 1px solid rgba(99, 102, 241, 0.3);
-      color: var(--accent-light);
-      padding: 0.35rem 0.85rem;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 0.3rem 0.8rem;
       border-radius: 20px;
       font-size: 0.75rem;
-      font-weight: 600;
     }
 
-    /* Layout */
     .layout {
       display: grid;
-      grid-template-columns: 380px 1fr;
-      min-height: calc(100vh - 72px);
+      grid-template-columns: 340px 1fr;
+      min-height: calc(100vh - 64px);
     }
 
     @media (max-width: 1024px) {
       .layout { grid-template-columns: 1fr; }
-      .sidebar { border-right: none !important; border-bottom: 1px solid var(--border); }
     }
 
-    /* Sidebar */
     .sidebar {
       background: var(--surface);
       border-right: 1px solid var(--border);
       overflow-y: auto;
-      max-height: calc(100vh - 72px);
+      max-height: calc(100vh - 64px);
       position: sticky;
-      top: 72px;
+      top: 64px;
     }
 
-    .sidebar-inner { padding: 1.25rem; }
+    .sidebar-inner { padding: 1rem; }
 
-    .section-label {
-      font-size: 0.68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent-light);
-      margin: 1.25rem 0 0.65rem;
+    details.input-group {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 0.65rem;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    details.input-group[open] { box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+
+    details.input-group summary {
+      padding: 0.65rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      background: var(--surface2);
+      user-select: none;
     }
 
-    .section-label:first-child { margin-top: 0; }
-
-    .section-label::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--border);
+    details.input-group summary::-webkit-details-marker { display: none; }
+    details.input-group summary::before {
+      content: "▸";
+      font-size: 0.7rem;
+      color: var(--muted);
+      transition: transform 0.15s;
     }
+    details.input-group[open] summary::before { transform: rotate(90deg); }
 
-    .field { margin-bottom: 0.75rem; }
+    .group-body { padding: 0.75rem 0.85rem 0.85rem; }
 
-    .field-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.6rem;
-    }
+    .field { margin-bottom: 0.65rem; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
 
     label {
       display: block;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
-      margin-bottom: 0.3rem;
+      margin-bottom: 0.25rem;
       font-weight: 500;
+    }
+
+    label .hint {
+      font-weight: 400;
+      color: #94a3b8;
+      font-size: 0.7rem;
     }
 
     input, select {
       width: 100%;
-      padding: 0.5rem 0.7rem;
-      background: var(--input-bg);
+      padding: 0.45rem 0.65rem;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 7px;
       color: var(--text);
       font-size: 0.875rem;
-      font-family: "JetBrains Mono", monospace;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
 
     input:focus, select:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-glow);
+      box-shadow: 0 0 0 3px var(--accent-bg);
     }
 
-    select { font-family: "Inter", sans-serif; cursor: pointer; }
+    .main { overflow-y: auto; max-height: calc(100vh - 64px); }
 
-    /* Main content */
-    .main {
-      overflow-y: auto;
-      max-height: calc(100vh - 72px);
-    }
-
-    /* Tabs */
     .tabs {
       display: flex;
       gap: 0;
       border-bottom: 1px solid var(--border);
       background: var(--surface);
-      padding: 0 1.5rem;
+      padding: 0 1.25rem;
       overflow-x: auto;
       position: sticky;
       top: 0;
@@ -175,145 +162,135 @@
     }
 
     .tab {
-      padding: 0.85rem 1.1rem;
+      padding: 0.8rem 1rem;
       font-size: 0.82rem;
       font-weight: 500;
       color: var(--muted);
       cursor: pointer;
       border-bottom: 2px solid transparent;
       white-space: nowrap;
-      transition: color 0.15s, border-color 0.15s;
       background: none;
       border-top: none;
       border-left: none;
       border-right: none;
+      transition: color 0.15s;
     }
 
     .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 
-    .tab.active {
-      color: var(--accent-light);
-      border-bottom-color: var(--accent);
-    }
-
-    .tab-content { display: none; padding: 1.5rem; }
+    .tab-content { display: none; padding: 1.25rem; }
     .tab-content.active { display: block; }
 
-    /* Cards */
+    .intro-banner {
+      background: var(--accent-bg);
+      border: 1px solid #c7d2fe;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.85rem;
+      color: #3730a3;
+      line-height: 1.7;
+    }
+
+    .intro-banner strong { color: #312e81; }
+
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
 
-    @media (max-width: 768px) {
+    @media (max-width: 900px) {
       .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     }
 
     .card {
-      background: var(--surface2);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
 
     .card-header {
-      padding: 0.85rem 1.1rem;
+      padding: 0.75rem 1rem;
       border-bottom: 1px solid var(--border);
-      font-size: 0.82rem;
+      font-size: 0.85rem;
       font-weight: 600;
-      color: var(--muted);
+      color: var(--text);
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      justify-content: space-between;
     }
 
-    .card-header .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
+    .card-header .sub { font-size: 0.72rem; font-weight: 400; color: var(--muted); }
+    .card-body { padding: 1rem; }
+
+    .chart-wrap { position: relative; height: 260px; }
+    .chart-wrap.tall { height: 320px; }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
 
-    .card-body { padding: 1rem 1.1rem; }
+    .metric-card .label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
 
-    /* Result rows */
+    .metric-card .value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 0.2rem;
+    }
+
+    .metric-card .unit { font-size: 0.72rem; color: var(--muted); }
+
     .result-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      padding: 0.45rem 0;
-      border-bottom: 1px solid rgba(42, 51, 71, 0.5);
-      font-size: 0.85rem;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
     }
 
     .result-row:last-child { border-bottom: none; }
-
     .result-row .key { color: var(--muted); }
-    .result-row .val {
-      font-family: "JetBrains Mono", monospace;
-      font-weight: 500;
-      color: var(--text);
-    }
-
-    .result-row .val.highlight { color: var(--accent-light); }
+    .result-row .val { font-weight: 600; }
+    .result-row .val.highlight { color: var(--accent); }
     .result-row .val.success { color: var(--success); }
     .result-row .val.warning { color: var(--warning); }
     .result-row .val.danger { color: var(--danger); }
 
-    /* Metric cards */
-    .metric-card {
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem 1.15rem;
-      text-align: center;
-      transition: border-color 0.2s;
-    }
-
-    .metric-card:hover { border-color: rgba(99, 102, 241, 0.4); }
-
-    .metric-card .label {
-      font-size: 0.72rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 0.35rem;
-    }
-
-    .metric-card .value {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 1.4rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .metric-card .unit {
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 5px;
       font-size: 0.75rem;
-      color: var(--muted);
-      margin-top: 0.15rem;
+      font-weight: 600;
     }
 
-    /* Warnings */
+    .badge-ccm { background: var(--success-bg); color: var(--success); }
+    .badge-dcm { background: var(--warning-bg); color: var(--warning); }
+
     .warnings {
-      background: rgba(239, 68, 68, 0.08);
-      border: 1px solid rgba(239, 68, 68, 0.25);
+      background: var(--danger-bg);
+      border: 1px solid #fecaca;
       border-radius: 10px;
       padding: 0.85rem 1rem;
-      margin-bottom: 1rem;
+      margin: 0 1.25rem 0;
     }
 
-    .warnings h4 {
-      color: var(--danger);
-      font-size: 0.82rem;
-      margin-bottom: 0.4rem;
-    }
+    .warnings h4 { color: var(--danger); font-size: 0.82rem; margin-bottom: 0.35rem; }
+    .warnings li { color: #b91c1c; font-size: 0.82rem; margin-left: 1.2rem; }
 
-    .warnings li {
-      color: #fca5a5;
-      font-size: 0.82rem;
-      margin-left: 1.2rem;
-    }
-
-    /* Table */
     .data-table {
       width: 100%;
       border-collapse: collapse;
@@ -321,50 +298,31 @@
     }
 
     .data-table th {
-      background: var(--surface3);
+      background: var(--surface2);
       color: var(--muted);
       font-weight: 600;
-      padding: 0.55rem 0.75rem;
+      padding: 0.5rem 0.75rem;
       text-align: right;
       border-bottom: 1px solid var(--border);
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      font-size: 0.72rem;
     }
 
     .data-table th:first-child { text-align: left; }
-
     .data-table td {
-      padding: 0.45rem 0.75rem;
+      padding: 0.4rem 0.75rem;
       text-align: right;
-      border-bottom: 1px solid rgba(42, 51, 71, 0.4);
-      font-family: "JetBrains Mono", monospace;
+      border-bottom: 1px solid var(--border);
       font-size: 0.8rem;
     }
 
     .data-table td:first-child { text-align: left; color: var(--muted); }
+    .data-table tr:hover td { background: var(--accent-bg); }
 
-    .data-table tr:hover td { background: rgba(99, 102, 241, 0.04); }
-
-    /* Mode badge */
-    .badge {
-      display: inline-block;
-      padding: 0.2rem 0.6rem;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      font-family: "Inter", sans-serif;
-    }
-
-    .badge-ccm { background: rgba(34, 197, 94, 0.15); color: var(--success); }
-    .badge-dcm { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
-
-    /* Loading */
     .loading-overlay {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(12, 14, 20, 0.6);
+      background: rgba(255,255,255,0.6);
       z-index: 200;
       align-items: center;
       justify-content: center;
@@ -373,8 +331,8 @@
     .loading-overlay.show { display: flex; }
 
     .spinner {
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border: 3px solid var(--border);
       border-top-color: var(--accent);
       border-radius: 50%;
@@ -382,270 +340,322 @@
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
-
-    .empty-state {
-      text-align: center;
-      padding: 4rem 2rem;
-      color: var(--muted);
-    }
-
-    .empty-state svg { opacity: 0.3; margin-bottom: 1rem; }
   </style>
 </head>
 <body>
   <header class="header">
-    <div class="header-left">
-      <h1>LD5523 Design Tool</h1>
-      <p>Flyback Power Supply Design Calculator · Rev 6-10</p>
+    <div>
+      <h1>LD5523 電源設計工具</h1>
+      <p>Flyback 反激式電源設計計算 · 圖表即時更新 · Rev 6-10</p>
     </div>
-    <span class="header-badge">Web Edition</span>
+    <span class="header-badge">Web 版</span>
   </header>
 
   <div class="layout">
     <aside class="sidebar">
       <div class="sidebar-inner">
         <form id="inputForm">
-          <div class="section-label">IC 選型</div>
-          <div class="field">
-            <label>IC TYPE</label>
-            <select id="ic_type"></select>
-          </div>
+          <details class="input-group" open>
+            <summary>🔌 IC 選型</summary>
+            <div class="group-body">
+              <div class="field">
+                <label>IC 型號</label>
+                <select id="ic_type"></select>
+              </div>
+            </div>
+          </details>
 
-          <div class="section-label">輸入電壓</div>
-          <div class="field-row">
-            <div class="field">
-              <label>Vac Min (V)</label>
-              <input type="number" id="vac_min" value="90" step="1" />
+          <details class="input-group" open>
+            <summary>⚡ 輸入 / 輸出</summary>
+            <div class="group-body">
+              <div class="field-row">
+                <div class="field">
+                  <label>Vac Min <span class="hint">(V)</span></label>
+                  <input type="number" id="vac_min" value="90" step="1" />
+                </div>
+                <div class="field">
+                  <label>Vac Max <span class="hint">(V)</span></label>
+                  <input type="number" id="vac_max" value="264" step="1" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>最低頻率 <span class="hint">(Hz)</span></label>
+                  <input type="number" id="freq_min" value="47" step="1" />
+                </div>
+                <div class="field">
+                  <label>最高頻率 <span class="hint">(Hz)</span></label>
+                  <input type="number" id="freq_max" value="63" step="1" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>輸出電壓 Vout <span class="hint">(V)</span></label>
+                  <input type="number" id="vout" value="20" step="0.1" />
+                </div>
+                <div class="field">
+                  <label>輸出電流 Iout <span class="hint">(A)</span></label>
+                  <input type="number" id="iout" value="3.25" step="0.01" />
+                </div>
+              </div>
+              <div class="field">
+                <label>效率 η <span class="hint">(0~1)</span></label>
+                <input type="number" id="efficiency" value="0.9" step="0.01" min="0.1" max="1" />
+              </div>
             </div>
-            <div class="field">
-              <label>Vac Max (V)</label>
-              <input type="number" id="vac_max" value="264" step="1" />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label>Freq Min (Hz)</label>
-              <input type="number" id="freq_min" value="47" step="1" />
-            </div>
-            <div class="field">
-              <label>Freq Max (Hz)</label>
-              <input type="number" id="freq_max" value="63" step="1" />
-            </div>
-          </div>
+          </details>
 
-          <div class="section-label">輸入 / 輸出</div>
-          <div class="field-row">
-            <div class="field">
-              <label>Vout (V)</label>
-              <input type="number" id="vout" value="20" step="0.1" />
+          <details class="input-group">
+            <summary>🛡 OCP / OVP / NTC</summary>
+            <div class="group-body">
+              <div class="field-row">
+                <div class="field">
+                  <label>OVP <span class="hint">(V)</span></label>
+                  <input type="number" id="ovp" value="25" step="0.1" />
+                </div>
+                <div class="field">
+                  <label>OCP <span class="hint">(A)</span></label>
+                  <input type="number" id="ocp" value="4" step="0.1" />
+                </div>
+              </div>
+              <div class="field">
+                <label>NTC 工作溫度 <span class="hint">(℃)</span></label>
+                <input type="number" id="ntc_temp" value="100" step="1" />
+              </div>
             </div>
-            <div class="field">
-              <label>Iout (A)</label>
-              <input type="number" id="iout" value="3.25" step="0.01" />
-            </div>
-          </div>
-          <div class="field">
-            <label>Efficiency</label>
-            <input type="number" id="efficiency" value="0.9" step="0.01" min="0.1" max="1" />
-          </div>
+          </details>
 
-          <div class="section-label">OCP & OVP</div>
-          <div class="field-row">
-            <div class="field">
-              <label>OVP (V)</label>
-              <input type="number" id="ovp" value="25" step="0.1" />
+          <details class="input-group" open>
+            <summary>🔄 變壓器</summary>
+            <div class="group-body">
+              <div class="field-row">
+                <div class="field">
+                  <label>Np <span class="hint">初級圈數</span></label>
+                  <input type="number" id="tran_np" value="36" step="1" />
+                </div>
+                <div class="field">
+                  <label>Ns <span class="hint">次級圈數</span></label>
+                  <input type="number" id="tran_ns" value="6" step="1" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Na <span class="hint">輔助圈數</span></label>
+                  <input type="number" id="tran_na" value="6" step="1" />
+                </div>
+                <div class="field">
+                  <label>Lm <span class="hint">(mH)</span></label>
+                  <input type="number" id="lm" value="0.45" step="0.01" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>BCM 點 <span class="hint">(V)</span></label>
+                  <input type="number" id="default_bcm" value="100" step="1" />
+                </div>
+                <div class="field">
+                  <label>Bmax <span class="hint">(T)</span></label>
+                  <input type="number" id="default_bmax" value="0.3" step="0.01" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>鐵芯 Ae <span class="hint">(mm²)</span></label>
+                  <input type="number" id="ae" value="59.4" step="0.1" />
+                </div>
+                <div class="field">
+                  <label>電流密度 <span class="hint">(A/mm²)</span></label>
+                  <input type="number" id="current_density" value="8" step="0.5" />
+                </div>
+              </div>
             </div>
-            <div class="field">
-              <label>OCP (A)</label>
-              <input type="number" id="ocp" value="4" step="0.1" />
-            </div>
-          </div>
-          <div class="field">
-            <label>NTC 溫度 (℃)</label>
-            <input type="number" id="ntc_temp" value="100" step="1" />
-          </div>
+          </details>
 
-          <div class="section-label">變壓器（實際值）</div>
-          <div class="field-row">
-            <div class="field">
-              <label>Np</label>
-              <input type="number" id="tran_np" value="36" step="1" />
+          <details class="input-group">
+            <summary>🔧 零件選用</summary>
+            <div class="group-body">
+              <div class="field-row">
+                <div class="field">
+                  <label>BNI <span class="hint">(Vac)</span></label>
+                  <input type="number" id="bni" value="81" step="1" />
+                </div>
+                <div class="field">
+                  <label>Bulk Cap <span class="hint">(μF)</span></label>
+                  <input type="number" id="bulk_cap_uf" value="100" step="1" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Pri MOSFET Vds</label>
+                  <input type="number" id="mos_vds" value="650" step="10" />
+                </div>
+                <div class="field">
+                  <label>Sec SBD Vr</label>
+                  <input type="number" id="sbd_vr" value="100" step="5" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Rcs <span class="hint">(Ω)</span></label>
+                  <input type="number" id="rcs" value="0.34" step="0.01" />
+                </div>
+                <div class="field">
+                  <label>Rd <span class="hint">(Ω)</span></label>
+                  <input type="number" id="rd" value="470" step="10" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>NTC R@25℃ <span class="hint">(kΩ)</span></label>
+                  <input type="number" id="ntc_r25" value="100" step="1" />
+                </div>
+                <div class="field">
+                  <label>NTC B Value <span class="hint">(K)</span></label>
+                  <input type="number" id="ntc_b" value="4190" step="10" />
+                </div>
+              </div>
             </div>
-            <div class="field">
-              <label>Ns</label>
-              <input type="number" id="tran_ns" value="6" step="1" />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label>Na (Aux)</label>
-              <input type="number" id="tran_na" value="6" step="1" />
-            </div>
-            <div class="field">
-              <label>Lm (mH)</label>
-              <input type="number" id="lm" value="0.45" step="0.01" />
-            </div>
-          </div>
-
-          <div class="section-label">變壓器（建議參數）</div>
-          <div class="field-row">
-            <div class="field">
-              <label>BCM 點 (V)</label>
-              <input type="number" id="default_bcm" value="100" step="1" />
-            </div>
-            <div class="field">
-              <label>Bmax (T)</label>
-              <input type="number" id="default_bmax" value="0.3" step="0.01" />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label>Ae (mm²)</label>
-              <input type="number" id="ae" value="59.4" step="0.1" />
-            </div>
-            <div class="field">
-              <label>電流密度 (A/mm²)</label>
-              <input type="number" id="current_density" value="8" step="0.5" />
-            </div>
-          </div>
-
-          <div class="section-label">零件選用</div>
-          <div class="field-row">
-            <div class="field">
-              <label>BNI (Vac)</label>
-              <input type="number" id="bni" value="81" step="1" />
-            </div>
-            <div class="field">
-              <label>Bulk Cap (μF)</label>
-              <input type="number" id="bulk_cap_uf" value="100" step="1" />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label>Pri MOSFET Vds</label>
-              <input type="number" id="mos_vds" value="650" step="10" />
-            </div>
-            <div class="field">
-              <label>Sec SBD Vr</label>
-              <input type="number" id="sbd_vr" value="100" step="5" />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label>Rcs (Ω)</label>
-              <input type="number" id="rcs" value="0.34" step="0.01" />
-            </div>
-            <div class="field">
-              <label>Rd (Ω)</label>
-              <input type="number" id="rd" value="470" step="10" />
-            </div>
-          </div>
-
-          <div class="section-label">NTC 參數</div>
-          <div class="field-row">
-            <div class="field">
-              <label>R@25℃ (kΩ)</label>
-              <input type="number" id="ntc_r25" value="100" step="1" />
-            </div>
-            <div class="field">
-              <label>B Value (K)</label>
-              <input type="number" id="ntc_b" value="4190" step="10" />
-            </div>
-          </div>
+          </details>
         </form>
       </div>
     </aside>
 
     <main class="main">
       <div class="tabs" id="tabs">
-        <button class="tab active" data-tab="overview">總覽</button>
-        <button class="tab" data-tab="ic">IC 規格</button>
-        <button class="tab" data-tab="transformer">變壓器</button>
-        <button class="tab" data-tab="current">電流分析</button>
-        <button class="tab" data-tab="components">週邊元件</button>
-        <button class="tab" data-tab="ntc">NTC</button>
-        <button class="tab" data-tab="bulk">Bulk Cap</button>
+        <button class="tab active" data-tab="overview">📊 設計總覽</button>
+        <button class="tab" data-tab="waveform">📈 電流波形</button>
+        <button class="tab" data-tab="bulk">🔋 Bulk Cap</button>
+        <button class="tab" data-tab="transformer">🔄 變壓器</button>
+        <button class="tab" data-tab="components">⚙️ 週邊元件</button>
+        <button class="tab" data-tab="ntc">🌡 NTC</button>
+        <button class="tab" data-tab="ic">📋 IC 規格</button>
       </div>
 
-      <div id="warnings" class="warnings" style="display:none; margin: 1rem 1.5rem 0;"></div>
+      <div id="warnings" class="warnings" style="display:none; margin-top:1rem;"></div>
 
-      <!-- Overview Tab -->
+      <!-- Overview -->
       <div class="tab-content active" id="tab-overview">
-        <div class="grid-4" id="metrics-overview"></div>
-        <div class="grid-2" style="margin-top: 1rem;">
+        <div class="intro-banner">
+          <strong>使用說明：</strong>左側修改設計參數，右側圖表與數值會<strong>即時更新</strong>。
+          下方圖表對應 Excel 中的 Bulk Cap 電壓波形、Primary/Secondary 電流波形，以及關鍵設計指標。
+        </div>
+        <div class="grid-4" id="metrics-overview" style="margin-bottom:1.25rem;"></div>
+        <div class="grid-2">
           <div class="card">
-            <div class="card-header"><span class="dot"></span>功率概覽</div>
+            <div class="card-header">
+              Bulk Cap 電壓波形
+              <span class="sub">Vac vs Vbulk</span>
+            </div>
+            <div class="card-body"><div class="chart-wrap"><canvas id="chartBulkOverview"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              電流波形
+              <span class="sub">Primary Ip / Secondary Is</span>
+            </div>
+            <div class="card-body"><div class="chart-wrap"><canvas id="chartWaveOverview"></canvas></div></div>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:1rem;">
+          <div class="card">
+            <div class="card-header">功率概覽</div>
             <div class="card-body" id="power-overview"></div>
           </div>
           <div class="card">
-            <div class="card-header"><span class="dot" style="background:var(--info)"></span>工作狀態</div>
+            <div class="card-header">工作狀態</div>
             <div class="card-body" id="operation-overview"></div>
           </div>
         </div>
       </div>
 
-      <!-- IC Spec Tab -->
-      <div class="tab-content" id="tab-ic">
+      <!-- Waveform -->
+      <div class="tab-content" id="tab-waveform">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              初級 / 次級電流波形
+              <span class="sub" id="waveform-period-label"></span>
+            </div>
+            <div class="card-body"><div class="chart-wrap tall"><canvas id="chartWaveform"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header">電流比較（建議 / 實際 / OCP）</div>
+            <div class="card-body"><div class="chart-wrap tall"><canvas id="chartCurrentBar"></canvas></div></div>
+          </div>
+        </div>
+        <div class="grid-3" id="current-cards" style="margin-top:1rem;"></div>
+      </div>
+
+      <!-- Bulk Cap -->
+      <div class="tab-content" id="tab-bulk">
+        <div class="grid-3" id="bulk-metrics" style="margin-bottom:1rem;"></div>
         <div class="card">
-          <div class="card-header"><span class="dot"></span>IC 規格參數</div>
-          <div class="card-body" id="ic-spec-body"></div>
+          <div class="card-header">
+            Bulk Capacitor 充放電波形
+            <span class="sub">半週期 Vac / Vbulk / Vbulk(OCP)</span>
+          </div>
+          <div class="card-body"><div class="chart-wrap tall"><canvas id="chartBulk"></canvas></div></div>
+        </div>
+        <div class="card" style="margin-top:1rem;">
+          <div class="card-header">Bulk Cap 分析數值</div>
+          <div class="card-body" id="bulk-body"></div>
         </div>
       </div>
 
-      <!-- Transformer Tab -->
+      <!-- Transformer -->
       <div class="tab-content" id="tab-transformer">
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="card-header">
+            BCM 臨界點分析
+            <span class="sub">Ip_average vs cal Ip_average</span>
+          </div>
+          <div class="card-body"><div class="chart-wrap tall"><canvas id="chartBcm"></canvas></div></div>
+        </div>
         <div class="grid-2">
           <div class="card">
-            <div class="card-header"><span class="dot" style="background:var(--success)"></span>建議值</div>
+            <div class="card-header"><span style="color:var(--success)">●</span> 建議值</div>
             <div class="card-body" id="transformer-suggested"></div>
           </div>
           <div class="card">
-            <div class="card-header"><span class="dot" style="background:var(--warning)"></span>實際值</div>
+            <div class="card-header"><span style="color:var(--warning)">●</span> 實際值</div>
             <div class="card-body" id="transformer-actual"></div>
           </div>
         </div>
       </div>
 
-      <!-- Current Tab -->
-      <div class="tab-content" id="tab-current">
-        <div class="grid-3" id="current-cards"></div>
-      </div>
-
-      <!-- Components Tab -->
+      <!-- Components -->
       <div class="tab-content" id="tab-components">
         <div class="grid-2">
           <div class="card">
-            <div class="card-header"><span class="dot"></span>回饋電阻</div>
+            <div class="card-header">回饋電阻</div>
             <div class="card-body" id="components-body"></div>
           </div>
           <div class="card">
-            <div class="card-header"><span class="dot" style="background:var(--info)"></span>BNI / BNO 計算</div>
+            <div class="card-header">BNI / BNO 計算</div>
             <div class="card-body" id="peripherals-body"></div>
           </div>
         </div>
-        <div class="card" style="margin-top: 1rem;">
-          <div class="card-header"><span class="dot" style="background:var(--warning)"></span>電流感測</div>
+        <div class="card" style="margin-top:1rem;">
+          <div class="card-header">電流感測 (Rcs / Vcs)</div>
           <div class="card-body" id="sense-body"></div>
         </div>
       </div>
 
-      <!-- NTC Tab -->
+      <!-- NTC -->
       <div class="tab-content" id="tab-ntc">
-        <div class="card" style="margin-bottom: 1rem;">
-          <div class="card-header"><span class="dot"></span>NTC @ 設定溫度</div>
-          <div class="card-body" id="ntc-summary"></div>
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="card-header">
+            NTC 阻值 vs 溫度
+            <span class="sub">Resistance VS Temperature</span>
+          </div>
+          <div class="card-body"><div class="chart-wrap tall"><canvas id="chartNtc"></canvas></div></div>
         </div>
         <div class="card">
-          <div class="card-header"><span class="dot" style="background:var(--info)"></span>NTC 阻值表</div>
+          <div class="card-header">NTC 阻值表</div>
           <div class="card-body" style="overflow-x:auto;">
             <table class="data-table" id="ntc-table">
               <thead>
-                <tr>
-                  <th>溫度 (℃)</th>
-                  <th>Typical (kΩ)</th>
-                  <th>Maximum (kΩ)</th>
-                  <th>Minimum (kΩ)</th>
-                </tr>
+                <tr><th>溫度 (℃)</th><th>Typical (kΩ)</th><th>Maximum (kΩ)</th><th>Minimum (kΩ)</th></tr>
               </thead>
               <tbody></tbody>
             </table>
@@ -653,12 +663,11 @@
         </div>
       </div>
 
-      <!-- Bulk Cap Tab -->
-      <div class="tab-content" id="tab-bulk">
-        <div class="grid-3" id="bulk-metrics"></div>
-        <div class="card" style="margin-top: 1rem;">
-          <div class="card-header"><span class="dot"></span>Bulk Capacitor 分析</div>
-          <div class="card-body" id="bulk-body"></div>
+      <!-- IC Spec -->
+      <div class="tab-content" id="tab-ic">
+        <div class="card">
+          <div class="card-header">IC 規格參數（自動帶入）</div>
+          <div class="card-body" id="ic-spec-body"></div>
         </div>
       </div>
     </main>
@@ -669,6 +678,25 @@
   <script>
     const fmt = (v, d = 3) => v == null ? "—" : Number(v).toFixed(d);
     let debounceTimer = null;
+    const charts = {};
+
+    const chartDefaults = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: "#64748b", font: { size: 11 } } },
+        tooltip: { mode: "index", intersect: false },
+      },
+      scales: {
+        x: { ticks: { color: "#64748b", maxTicksLimit: 10 }, grid: { color: "#e2e8f0" } },
+        y: { ticks: { color: "#64748b" }, grid: { color: "#e2e8f0" } },
+      },
+    };
+
+    function destroyCharts() {
+      Object.values(charts).forEach(c => c.destroy());
+      Object.keys(charts).forEach(k => delete charts[k]);
+    }
 
     function row(key, val, cls = "") {
       return `<div class="result-row"><span class="key">${key}</span><span class="val ${cls}">${val}</span></div>`;
@@ -687,18 +715,122 @@
         const el = document.getElementById(id);
         p[id] = el.tagName === "SELECT" ? el.value : Number(el.value);
       });
-      p.mos_derating = 0.95;
-      p.mos_spike = 100;
-      p.sbd_derating = 0.95;
-      p.sbd_spike = 10;
-      p.ntc_tolerance = 1;
-      p.ntc_b_tolerance = 1;
-      p.vf_diode = 0.55;
+      Object.assign(p, { mos_derating: 0.95, mos_spike: 100, sbd_derating: 0.95, sbd_spike: 10,
+        ntc_tolerance: 1, ntc_b_tolerance: 1, vf_diode: 0.55 });
       return p;
     }
 
+    function renderCharts(data) {
+      destroyCharts();
+      const ch = data.charts;
+      if (!ch) return;
+
+      // Bulk cap chart (shared logic)
+      const bulkCfg = {
+        type: "line",
+        data: {
+          labels: ch.bulk_cap.time_ms,
+          datasets: [
+            { label: "Vac (V)", data: ch.bulk_cap.vac, borderColor: "#0284c7", backgroundColor: "transparent", pointRadius: 0, borderWidth: 2, tension: 0.3 },
+            { label: "Vbulk (V)", data: ch.bulk_cap.vbulk, borderColor: "#dc2626", backgroundColor: "transparent", pointRadius: 0, borderWidth: 2, tension: 0.1 },
+            { label: "Vbulk OCP (V)", data: ch.bulk_cap.vbulk_ocp, borderColor: "#d97706", borderDash: [5,4], backgroundColor: "transparent", pointRadius: 0, borderWidth: 1.5, tension: 0.1 },
+          ],
+        },
+        options: { ...chartDefaults, scales: { ...chartDefaults.scales,
+          x: { ...chartDefaults.scales.x, title: { display: true, text: "時間 (ms)", color: "#64748b" } },
+          y: { ...chartDefaults.scales.y, title: { display: true, text: "電壓 (V)", color: "#64748b" } },
+        }},
+      };
+      ["chartBulkOverview", "chartBulk"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) charts[id] = new Chart(el, JSON.parse(JSON.stringify(bulkCfg)));
+      });
+
+      // Mark VB_min on bulk chart
+      const vbMin = data.bulk_cap.vb_min_v;
+      if (charts.chartBulk) {
+        charts.chartBulk.options.plugins.annotation = undefined;
+      }
+
+      // Current waveform
+      const wf = ch.current_waveform;
+      const waveCfg = {
+        type: "line",
+        data: {
+          labels: wf.duty_pct.map(d => d + "%"),
+          datasets: [
+            { label: "Ip 初級 (A)", data: wf.ip, borderColor: "#4f46e5", backgroundColor: "rgba(79,70,229,0.08)", fill: true, tension: 0, pointRadius: 4, pointBackgroundColor: "#4f46e5", borderWidth: 2.5 },
+            { label: "Is 次級 (A)", data: wf.is, borderColor: "#16a34a", backgroundColor: "rgba(22,163,74,0.08)", fill: true, tension: 0, pointRadius: 4, pointBackgroundColor: "#16a34a", borderWidth: 2.5 },
+          ],
+        },
+        options: { ...chartDefaults, scales: { ...chartDefaults.scales,
+          x: { ...chartDefaults.scales.x, title: { display: true, text: "Duty (%)", color: "#64748b" } },
+          y: { ...chartDefaults.scales.y, title: { display: true, text: "電流 (A)", color: "#64748b" }, beginAtZero: true },
+        }},
+      };
+      ["chartWaveOverview", "chartWaveform"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) charts[id] = new Chart(el, JSON.parse(JSON.stringify(waveCfg)));
+      });
+
+      document.getElementById("waveform-period-label").textContent =
+        `週期 ${wf.period_us} μs · Ton ${wf.ton_us} μs · Toff ${wf.toff_us} μs`;
+
+      // Current bar chart
+      const bar = ch.current_bar;
+      charts.chartCurrentBar = new Chart(document.getElementById("chartCurrentBar"), {
+        type: "bar",
+        data: {
+          labels: bar.labels,
+          datasets: [
+            { label: "Ip Peak (A)", data: bar.ip_peak, backgroundColor: "rgba(79,70,229,0.75)", borderRadius: 4 },
+            { label: "Ip RMS (A)", data: bar.ip_rms, backgroundColor: "rgba(99,102,241,0.5)", borderRadius: 4 },
+            { label: "Is Peak (A)", data: bar.is_peak, backgroundColor: "rgba(22,163,74,0.75)", borderRadius: 4 },
+            { label: "Is RMS (A)", data: bar.is_rms, backgroundColor: "rgba(22,163,74,0.45)", borderRadius: 4 },
+          ],
+        },
+        options: { ...chartDefaults, scales: { ...chartDefaults.scales,
+          y: { ...chartDefaults.scales.y, title: { display: true, text: "電流 (A)", color: "#64748b" }, beginAtZero: true },
+        }},
+      });
+
+      // BCM point chart
+      const bcm = ch.bcm_point;
+      charts.chartBcm = new Chart(document.getElementById("chartBcm"), {
+        type: "line",
+        data: {
+          labels: bcm.vbulk,
+          datasets: [
+            { label: "Ip_average", data: bcm.ip_average, borderColor: "#4f46e5", backgroundColor: "transparent", pointRadius: 0, borderWidth: 2, tension: 0.2 },
+            { label: "cal Ip_average", data: bcm.cal_ip_average, borderColor: "#dc2626", backgroundColor: "transparent", pointRadius: 0, borderWidth: 2, tension: 0.2 },
+          ],
+        },
+        options: { ...chartDefaults, scales: { ...chartDefaults.scales,
+          x: { ...chartDefaults.scales.x, title: { display: true, text: "Vbulk (V)", color: "#64748b" } },
+          y: { ...chartDefaults.scales.y, title: { display: true, text: "電流 (A)", color: "#64748b" } },
+        }},
+      });
+
+      // NTC chart
+      const ntc = ch.ntc;
+      charts.chartNtc = new Chart(document.getElementById("chartNtc"), {
+        type: "line",
+        data: {
+          labels: ntc.temp,
+          datasets: [
+            { label: "Typical (kΩ)", data: ntc.typ, borderColor: "#4f46e5", backgroundColor: "transparent", pointRadius: 0, borderWidth: 2, tension: 0.3 },
+            { label: "Maximum (kΩ)", data: ntc.max, borderColor: "#dc2626", borderDash: [4,3], backgroundColor: "transparent", pointRadius: 0, borderWidth: 1.5, tension: 0.3 },
+            { label: "Minimum (kΩ)", data: ntc.min, borderColor: "#16a34a", borderDash: [4,3], backgroundColor: "transparent", pointRadius: 0, borderWidth: 1.5, tension: 0.3 },
+          ],
+        },
+        options: { ...chartDefaults, scales: { ...chartDefaults.scales,
+          x: { ...chartDefaults.scales.x, title: { display: true, text: "溫度 (℃)", color: "#64748b" } },
+          y: { ...chartDefaults.scales.y, type: "logarithmic", title: { display: true, text: "阻值 (kΩ)", color: "#64748b" } },
+        }},
+      });
+    }
+
     function render(data) {
-      // Warnings
       const wEl = document.getElementById("warnings");
       if (data.warnings?.length) {
         wEl.style.display = "block";
@@ -710,24 +842,22 @@
       const op = data.operation;
       const modeBadge = `<span class="badge badge-${op.mode.toLowerCase()}">${op.mode}</span>`;
 
-      // Overview metrics
       document.getElementById("metrics-overview").innerHTML = [
-        metric("Pin", fmt(data.power.pin_w, 1), "W"),
-        metric("Pout", fmt(data.power.pout_w, 1), "W"),
+        metric("輸入功率 Pin", fmt(data.power.pin_w, 1), "W"),
+        metric("輸出功率 Pout", fmt(data.power.pout_w, 1), "W"),
         metric("Duty Max", fmt(op.duty_max_pct, 1), "%"),
         metric("Ip Peak", fmt(op.ip_peak_a, 2), "A"),
-        metric("BCM Point", fmt(data.transformer_actual.bcm_point, 0), "V"),
+        metric("BCM 點", fmt(data.transformer_actual.bcm_point, 0), "V"),
         metric("VB Min", fmt(data.bulk_cap.vb_min_v, 1), "V"),
         metric("Bmax", fmt(data.transformer_actual.bmax_t, 3), "T"),
-        metric("Mode", modeBadge, ""),
+        metric("工作模式", modeBadge, ""),
       ].join("");
 
       document.getElementById("power-overview").innerHTML = [
         row("輸入功率 Pin", `${fmt(data.power.pin_w, 2)} W`),
         row("輸出功率 Pout", `${fmt(data.power.pout_w, 2)} W`),
         row("OCP 功率", `${fmt(data.power.pin_ocp_w, 2)} W`),
-        row("效率 η", `${fmt(data.efficiency || 0.9 * 100, 1)}%`.replace("0.900","90.0")),
-        row("Vout × Iout", `${fmt(data.power.pout_w, 2)} W`),
+        row("效率 η", `${(data.power.pout_w / data.power.pin_w * 100).toFixed(1)} %`),
       ].join("");
 
       document.getElementById("operation-overview").innerHTML = [
@@ -740,68 +870,46 @@
         row("Is RMS", `${fmt(op.is_rms_a, 3)} A`),
       ].join("");
 
-      // IC Spec
       const ic = data.ic_spec;
       document.getElementById("ic-spec-body").innerHTML = [
-        row("IC Type", ic.type, "highlight"),
+        row("IC 型號", ic.type, "highlight"),
         row("Switch Freq", `${ic.switch_freq_khz} KHz`),
-        row("UVLO OFF", `${ic.uvlo_off} V`),
-        row("UVLO ON", `${ic.uvlo_on} V`),
+        row("UVLO OFF / ON", `${ic.uvlo_off} / ${ic.uvlo_on} V`),
         row("VCC OVP", `${ic.vcc_ovp} V`),
         row("VCS Limit", `${ic.vcs_limit} V`),
-        row("FB OVP", `${ic.fb_ovp} V`),
-        row("FB UVP", `${ic.fb_uvp} V`),
-        row("FB IBNI", `${ic.fb_ibni} μA`),
-        row("FB IBNO", `${ic.fb_ibno} μA`),
-        row("Vcs OTP", `${ic.vcs_otp} V`),
+        row("FB OVP / UVP", `${ic.fb_ovp} / ${ic.fb_uvp} V`),
+        row("FB IBNI / IBNO", `${ic.fb_ibni} / ${ic.fb_ibno} μA`),
         row("MAX Duty", `${ic.max_duty_pct} %`),
       ].join("");
 
-      // Transformer
       const ts = data.transformer_suggested;
       const ta = data.transformer_actual;
       document.getElementById("transformer-suggested").innerHTML = [
-        row("圈比 Max", fmt(ts.n_ratio_max, 2)),
-        row("圈比 Min", fmt(ts.n_ratio_min, 2)),
+        row("圈比範圍", `${fmt(ts.n_ratio_min, 1)} ~ ${fmt(ts.n_ratio_max, 1)}`),
         row("建議圈比", fmt(ts.n_ratio_calc, 1), "highlight"),
         row("建議 Lm", `${fmt(ts.lm_mh, 3)} mH`),
-        row("建議 Np", ts.np),
-        row("建議 Ns", ts.ns),
-        row("建議 Na", ts.na),
-        row("Np 線徑", `${fmt(ts.np_wire_mm, 3)} mm`),
-        row("Ns 線徑", `${fmt(ts.ns_wire_mm, 3)} mm`),
+        row("Np / Ns / Na", `${ts.np} / ${ts.ns} / ${ts.na}`),
+        row("Np / Ns 線徑", `${fmt(ts.np_wire_mm, 3)} / ${fmt(ts.ns_wire_mm, 3)} mm`),
         row("BCM 點", `${fmt(ts.bcm_point, 0)} V`),
       ].join("");
 
       document.getElementById("transformer-actual").innerHTML = [
-        row("Np", ta.np),
-        row("Ns", ta.ns),
-        row("Na", ta.na),
+        row("Np / Ns / Na", `${ta.np} / ${ta.ns} / ${ta.na}`),
         row("Lm", `${fmt(ta.lm_mh, 3)} mH`),
         row("圈比 N", fmt(ta.n_ratio, 2), "highlight"),
         row("Bmax", `${fmt(ta.bmax_t, 4)} T`, ta.bmax_t > 0.3 ? "warning" : "success"),
         row("BCM 點", `${fmt(ta.bcm_point, 0)} V`),
       ].join("");
 
-      // Current cards
       const currLabels = { duty: "Duty", dip: "ΔIp (A)", ip_peak: "Ip Peak (A)", ip_rms: "Ip RMS (A)", dis: "ΔIs (A)", is_peak: "Is Peak (A)", is_rms: "Is RMS (A)" };
-      ["suggested", "actual", "ocp"].forEach((key, i) => {
-        const titles = ["建議變壓器", "實際變壓器", "OCP 條件"];
-        const colors = ["var(--accent)", "var(--success)", "var(--warning)"];
-        const c = data.currents[key];
-        const html = Object.entries(currLabels).map(([k, label]) => row(label, fmt(c[k], 4))).join("");
-        document.getElementById("current-cards").children[i]?.remove();
-      });
-
       document.getElementById("current-cards").innerHTML = ["suggested", "actual", "ocp"].map((key, i) => {
         const titles = ["建議變壓器", "實際變壓器", "OCP 條件"];
         const colors = ["var(--accent)", "var(--success)", "var(--warning)"];
         const c = data.currents[key];
         const rows = Object.entries(currLabels).map(([k, label]) => row(label, fmt(c[k], 4))).join("");
-        return `<div class="card"><div class="card-header"><span class="dot" style="background:${colors[i]}"></span>${titles[i]}</div><div class="card-body">${rows}</div></div>`;
+        return `<div class="card"><div class="card-header"><span style="color:${colors[i]}">●</span> ${titles[i]}</div><div class="card-body">${rows}</div></div>`;
       }).join("");
 
-      // Components
       const comp = data.components;
       document.getElementById("components-body").innerHTML = [
         row("Ra", `${fmt(comp.ra_kohm, 2)} kΩ`, "highlight"),
@@ -809,17 +917,12 @@
         row("Rc", `${fmt(comp.rc_kohm, 4)} kΩ`),
         row("Rd", `${comp.rd_ohm} Ω`),
         row("Re", `${fmt(comp.re_ohm, 1)} Ω`),
-        row("NTC @25℃", `${comp.ntc_kohm} kΩ`),
       ].join("");
 
       const per = data.peripherals;
       document.getElementById("peripherals-body").innerHTML = [
-        row("R1", `${fmt(per.r1_kohm, 2)} kΩ`),
-        row("R2", `${fmt(per.r2_kohm, 2)} kΩ`),
-        row("Vdc BNI (typ)", `${fmt(per.vdc_bni_typ, 2)} V`),
-        row("Vdc BNO (typ)", `${fmt(per.vdc_bno_typ, 2)} V`),
-        row("Vac BNI (typ)", `${fmt(per.vac_bni_typ, 2)} V`),
-        row("Vac BNO (typ)", `${fmt(per.vac_bno_typ, 2)} V`),
+        row("R1 / R2", `${fmt(per.r1_kohm, 1)} / ${fmt(per.r2_kohm, 1)} kΩ`),
+        row("Vac BNI / BNO", `${fmt(per.vac_bni_typ, 1)} / ${fmt(per.vac_bno_typ, 1)} V`),
         row("Vo OVP (typ)", `${fmt(per.vo_ovp_typ, 2)} V`, "highlight"),
       ].join("");
 
@@ -830,22 +933,10 @@
         row("Vcs", `${fmt(sense.vcs_v, 4)} V`, sense.vcs_v > 0.5 ? "warning" : "success"),
       ].join("");
 
-      // NTC
-      const ntc = data.ntc;
-      const at = ntc.at_temp;
-      document.getElementById("ntc-summary").innerHTML = [
-        row("R @ 25℃", `${ntc.r25_kohm} kΩ`),
-        row("B Value", `${ntc.b_value} K`),
-        row(`@ ${at.temp_c}℃ Typical`, `${fmt(at.typ_kohm, 4)} kΩ`, "highlight"),
-        row(`@ ${at.temp_c}℃ Maximum`, `${fmt(at.max_kohm, 4)} kΩ`),
-        row(`@ ${at.temp_c}℃ Minimum`, `${fmt(at.min_kohm, 4)} kΩ`),
-      ].join("");
-
-      document.querySelector("#ntc-table tbody").innerHTML = ntc.table.map(r =>
+      document.querySelector("#ntc-table tbody").innerHTML = data.ntc.table.map(r =>
         `<tr><td>${r.temp}</td><td>${r.typ}</td><td>${r.max}</td><td>${r.min}</td></tr>`
       ).join("");
 
-      // Bulk cap
       const bc = data.bulk_cap;
       document.getElementById("bulk-metrics").innerHTML = [
         metric("VB Min", fmt(bc.vb_min_v, 1), "V"),
@@ -858,8 +949,9 @@
         row("VB Min (Normal)", `${fmt(bc.vb_min_v, 2)} V`, "highlight"),
         row("VB Min (OCP)", `${fmt(bc.vb_min_ocp_v, 2)} V`),
         row("VB Mean Min", `${fmt(bc.vb_mean_min_v, 2)} V`),
-        row("Vac Min × √2", `${fmt(document.getElementById("vac_min").value * Math.sqrt(2), 1)} V`),
       ].join("");
+
+      renderCharts(data);
     }
 
     async function calculate() {
@@ -885,7 +977,6 @@
       debounceTimer = setTimeout(calculate, 300);
     }
 
-    // Tabs
     document.getElementById("tabs").addEventListener("click", e => {
       if (!e.target.classList.contains("tab")) return;
       document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
@@ -894,19 +985,16 @@
       document.getElementById(`tab-${e.target.dataset.tab}`).classList.add("active");
     });
 
-    // Load IC types
     async function init() {
       const res = await fetch("/api/ld5523/ic-types");
       const types = await res.json();
       const sel = document.getElementById("ic_type");
       types.forEach(t => {
         const opt = document.createElement("option");
-        opt.value = t;
-        opt.textContent = t;
+        opt.value = t; opt.textContent = t;
         if (t === "LD5523N") opt.selected = true;
         sel.appendChild(opt);
       });
-
       document.getElementById("inputForm").addEventListener("input", debouncedCalculate);
       document.getElementById("inputForm").addEventListener("change", debouncedCalculate);
       calculate();

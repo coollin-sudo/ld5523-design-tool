@@ -114,6 +114,91 @@ def _calc_ntc_temperature(r25: float, b: float, t_ref: float, r: float) -> float
     return 1.0 / ((1.0 / b) * math.log(r / r25) + (1.0 / (273.15 + t_ref))) - 273.15
 
 
+def _gen_bulk_cap_chart(
+    vin: float, fw: float, pout: float, eff: float, cb_uf: float, pout_ocp: float | None = None
+) -> dict:
+    """Vac / Vbulk vs time for bulk cap visualization."""
+    vmax = vin * math.sqrt(2)
+    pin = pout / eff
+    pin_ocp = (pout_ocp / eff) if pout_ocp else pin
+    cb = cb_uf * 1e-6
+    period = 1.0 / (fw * 2)
+    time_ms, vac, vbulk, vbulk_ocp = [], [], [], []
+    pct = 0.0
+    while pct <= 1.0:
+        t = period * pct
+        time_ms.append(round(t * 1000, 3))
+        vac.append(round(abs(vmax * math.cos(2 * math.pi * t * fw)), 2))
+        vbulk.append(round(math.sqrt(max(vmax**2 - pin * t * 2 / cb, 0)), 2))
+        vbulk_ocp.append(round(math.sqrt(max(vmax**2 - pin_ocp * t * 2 / cb, 0)), 2))
+        pct += 0.015
+    return {"time_ms": time_ms, "vac": vac, "vbulk": vbulk, "vbulk_ocp": vbulk_ocp}
+
+
+def _gen_bcm_chart(
+    pin_min: float, n_ratio: float, vout: float, lm_mh: float, fw_khz: float, bcm_point: float
+) -> dict:
+    """BCM point chart: Ip_average vs Vbulk."""
+    fw = fw_khz * 1e3
+    lm = lm_mh * 1e-3
+    vbulk, ip_avg, cal_ip_avg = [], [], []
+    for vb in range(40, 201, 2):
+        ton = n_ratio * vout / (vb + n_ratio * vout) / fw
+        ip_a = pin_min / vb
+        cal = (vb * ton**2) / (lm * 2) * fw
+        vbulk.append(vb)
+        ip_avg.append(round(ip_a, 4))
+        cal_ip_avg.append(round(cal, 4))
+    return {"vbulk": vbulk, "ip_average": ip_avg, "cal_ip_average": cal_ip_avg, "bcm_point": bcm_point}
+
+
+def _gen_current_waveform(
+    duty: float, ip_peak: float, ip_rms: float, is_peak: float, is_rms: float,
+    is_dcm: bool, pin: float, vb: float, lm_mh: float, fw_khz: float, n_ratio: float,
+) -> dict:
+    """Primary / secondary current waveform over one switching cycle."""
+    fw = fw_khz * 1e3
+    lm = lm_mh * 1e-3
+    d = duty
+    dip = vb / lm * (d / fw) if lm > 0 else 0
+
+    if is_dcm:
+        ip_plat = 0.0
+    else:
+        ip_plat = max((pin / vb / fw - d / fw * dip / 2) / (d / fw) if d > 0 else 0, 0)
+
+    is_plat = is_peak * 0.27 if is_peak > 0 else 0  # approx from Excel ratio
+
+    duty_pct = [0, 0, round(d * 100, 2), round(d * 100, 2), 100, 100]
+    ip = [0, round(ip_plat, 4), round(ip_peak, 4), 0, 0, 0]
+    is_w = [0, 0, 0, round(is_peak, 4), round(is_plat, 4), 0]
+
+    period_us = 1e6 / fw
+    return {
+        "duty_pct": duty_pct,
+        "ip": ip,
+        "is": is_w,
+        "period_us": round(period_us, 2),
+        "ton_us": round(d * period_us, 2),
+        "toff_us": round((1 - d) * period_us, 2),
+        "ip_plateau": round(ip_plat, 4),
+        "is_plateau": round(is_plat, 4),
+    }
+
+
+def _gen_current_bar(currents: dict) -> dict:
+    """Bar chart data comparing suggested / actual / OCP currents."""
+    labels = ["建議值", "實際值", "OCP"]
+    keys = ["suggested", "actual", "ocp"]
+    return {
+        "labels": labels,
+        "ip_peak": [round(currents[k]["ip_peak"], 3) for k in keys],
+        "ip_rms": [round(currents[k]["ip_rms"], 3) for k in keys],
+        "is_peak": [round(currents[k]["is_peak"], 3) for k in keys],
+        "is_rms": [round(currents[k]["is_rms"], 3) for k in keys],
+    }
+
+
 def calculate(inputs: DesignInputs) -> dict[str, Any]:
     """Run full design calculation and return structured results."""
     spec = IC_SPEC.get(inputs.ic_type, IC_SPEC["LD5523N"])
@@ -286,6 +371,32 @@ def calculate(inputs: DesignInputs) -> dict[str, Any]:
     if duty_max > spec["max_duty"] / 100:
         warnings.append(f"Duty ({duty_max*100:.1f}%) 超過 MAX_DUTY ({spec['max_duty']}%)")
 
+    currents_dict = {
+        "suggested": curr_suggested,
+        "actual": curr_actual,
+        "ocp": curr_ocp,
+    }
+    charts = {
+        "bulk_cap": _gen_bulk_cap_chart(
+            inputs.vac_min, inputs.freq_min,
+            inputs.vout * inputs.iout, inputs.efficiency, inputs.bulk_cap_uf,
+            inputs.vout * inputs.ocp,
+        ),
+        "bcm_point": _gen_bcm_chart(pin_min, n_ratio, inputs.vout, inputs.lm, fw, bcm_point),
+        "current_waveform": _gen_current_waveform(
+            duty_max, ipeakmax, curr_actual["ip_rms"], curr_actual["is_peak"],
+            curr_actual["is_rms"], is_dcm, pin_min, vb_min, inputs.lm, fw, n_ratio,
+        ),
+        "current_bar": _gen_current_bar(currents_dict),
+        "ntc": {
+            "temp": [r["temp"] for r in ntc_table],
+            "typ": [r["typ"] for r in ntc_table],
+            "max": [r["max"] for r in ntc_table],
+            "min": [r["min"] for r in ntc_table],
+            "marker_temp": inputs.ntc_temp,
+        },
+    }
+
     return {
         "ic_spec": {
             "type": inputs.ic_type,
@@ -381,6 +492,7 @@ def calculate(inputs: DesignInputs) -> dict[str, Any]:
             "table": ntc_table,
         },
         "warnings": warnings,
+        "charts": charts,
     }
 
 
