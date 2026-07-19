@@ -12,6 +12,7 @@ def index():
     return send_from_directory("static", "index.html")
 
 
+@app.get("/design")
 @app.get("/ld5523")
 def ld5523_page():
     return send_from_directory("static/ld5523", "index.html")
