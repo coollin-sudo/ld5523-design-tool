@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>00631L 槓桿 ETF 回測</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --border: #2d3f56;
+      --text: #e8edf4;
+      --muted: #8ba3bc;
+      --accent: #3b9eff;
+      --accent2: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, #1a2332 0%, #0f1419 100%);
+    }
+
+    .header h1 { font-size: 1.5rem; font-weight: 700; }
+    .header p { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 0;
+      min-height: calc(100vh - 88px);
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .sidebar {
+      padding: 1.5rem;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      overflow-y: auto;
+    }
+
+    .main { padding: 1.5rem 2rem; overflow-y: auto; }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 1.25rem 0 0.75rem;
+    }
+
+    .section-title:first-child { margin-top: 0; }
+
+    .field { margin-bottom: 0.9rem; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 158, 255, 0.15);
+    }
+
+    .hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+
+    .btn {
+      width: 100%;
+      padding: 0.75rem;
+      margin-top: 1rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .metric .label { font-size: 0.75rem; color: var(--muted); }
+    .metric .value { font-size: 1.25rem; font-weight: 700; margin-top: 0.2rem; }
+    .metric .value.positive { color: var(--accent2); }
+    .metric .value.negative { color: var(--danger); }
+
+    .compare-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 640px) {
+      .compare-row { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+    }
+
+    .card h3 { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.75rem; }
+
+    .chart-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .chart-box h3 { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.75rem; }
+
+    .chart-wrap { position: relative; height: 260px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { color: var(--muted); font-weight: 500; }
+
+    .tag-buy { color: var(--accent2); }
+    .tag-sell { color: var(--warn); }
+
+    .empty, .loading, .error {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--muted);
+    }
+
+    .error { color: var(--danger); }
+
+    .spinner {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 0.75rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>00631L 槓桿 ETF 投資法回測</h1>
+    <p>大仁哥 50/50 策略 · 自訂參數 · 歷史回測</p>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <form id="form">
+        <div class="section-title">基本設定</div>
+
+        <div class="field">
+          <label for="initial_capital">自有資金（元）</label>
+          <input type="number" id="initial_capital" value="1000000" min="10000" step="10000" required />
+        </div>
+
+        <div class="field">
+          <label for="target_cash_ratio">目標現金比例（%）</label>
+          <input type="number" id="target_cash_ratio" value="50" min="0" max="100" step="1" required />
+          <div class="hint">50% = 一半現金、一半 00631L 曝險</div>
+        </div>
+
+        <div class="field">
+          <label for="cash_annual_rate">現金年利率（%）</label>
+          <input type="number" id="cash_annual_rate" value="1" min="0" max="20" step="0.1" required />
+        </div>
+
+        <div class="section-title">信貸設定</div>
+
+        <div class="field">
+          <label for="credit_amount">信貸金額（元）</label>
+          <input type="number" id="credit_amount" value="0" min="0" step="10000" />
+          <div class="hint">用於初期買入 00631L 的借款</div>
+        </div>
+
+        <div class="field">
+          <label for="credit_annual_rate">信貸年利率（%）</label>
+          <input type="number" id="credit_annual_rate" value="3" min="0" max="30" step="0.1" required />
+        </div>
+
+        <div class="section-title">再平衡設定</div>
+
+        <div class="field">
+          <label for="rebalance_mode">再平衡模式</label>
+          <select id="rebalance_mode">
+            <option value="etf_pnl" selected>00631L 漲跌超過門檻（大仁哥）</option>
+            <option value="allocation">配置比例偏離目標</option>
+            <option value="relative_drift">相對目標偏離比例</option>
+            <option value="annual">每年固定一次</option>
+            <option value="none">不再平衡</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="rebalance_threshold">再平衡門檻（%）</label>
+          <input type="number" id="rebalance_threshold" value="50" min="1" max="200" step="1" required />
+          <div class="hint">大仁哥常用 50%</div>
+        </div>
+
+        <div class="section-title">回測區間</div>
+
+        <div class="field">
+          <label for="start_date">起始日</label>
+          <input type="date" id="start_date" value="2014-11-01" required />
+        </div>
+
+        <div class="field">
+          <label for="end_date">結束日（留空 = 至今）</label>
+          <input type="date" id="end_date" />
+        </div>
+
+        <button type="submit" class="btn" id="submitBtn">開始回測</button>
+      </form>
+    </aside>
+
+    <main class="main">
+      <div id="placeholder" class="empty">
+        填入參數後按「開始回測」查看結果
+      </div>
+
+      <div id="loading" class="loading hidden">
+        <div class="spinner"></div>
+        <div>正在下載股價並計算回測…</div>
+      </div>
+
+      <div id="error" class="error hidden"></div>
+
+      <div id="results" class="hidden">
+        <div id="period" style="color: var(--muted); font-size: 0.85rem; margin-bottom: 1rem;"></div>
+
+        <div class="metrics" id="metrics"></div>
+
+        <div class="compare-row">
+          <div class="card" id="costCard"></div>
+          <div class="card" id="benchCard"></div>
+        </div>
+
+        <div class="chart-box">
+          <h3>淨值走勢</h3>
+          <div class="chart-wrap"><canvas id="chartNetWorth"></canvas></div>
+        </div>
+
+        <div class="chart-box">
+          <h3>ETF 配置比例</h3>
+          <div class="chart-wrap"><canvas id="chartRatio"></canvas></div>
+        </div>
+
+        <div class="chart-box">
+          <h3>最大回撤</h3>
+          <div class="chart-wrap"><canvas id="chartDrawdown"></canvas></div>
+        </div>
+
+        <div class="card" id="tradesCard" style="margin-top: 1rem;"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const charts = {};
+    const fmt = new Intl.NumberFormat("zh-TW");
+    const pct = (v) => (v * 100).toFixed(2) + "%";
+
+    function destroyCharts() {
+      Object.values(charts).forEach((c) => c.destroy());
+      Object.keys(charts).forEach((k) => delete charts[k]);
+    }
+
+    function show(id) {
+      ["placeholder", "loading", "error", "results"].forEach((el) => {
+        document.getElementById(el).classList.toggle("hidden", el !== id);
+      });
+    }
+
+    function metricCard(label, value, cls = "") {
+      return `<div class="metric"><div class="label">${label}</div><div class="value ${cls}">${value}</div></div>`;
+    }
+
+    function renderResults(data) {
+      const m = data.metrics;
+      const b = data.benchmark;
+
+      document.getElementById("period").textContent =
+        `回測區間：${data.period.start} ~ ${data.period.end}`;
+
+      document.getElementById("metrics").innerHTML = [
+        metricCard("最終淨值", fmt.format(Math.round(m.final_net_worth)) + " 元"),
+        metricCard("年化報酬", pct(m.cagr), m.cagr >= 0 ? "positive" : "negative"),
+        metricCard("總報酬率", pct(m.total_return), m.total_return >= 0 ? "positive" : "negative"),
+        metricCard("最大回撤", pct(m.max_drawdown), "negative"),
+        metricCard("年化波動", pct(m.volatility)),
+        metricCard("Sharpe", m.sharpe.toFixed(2)),
+        metricCard("再平衡次數", m.rebalance_count + " 次"),
+        metricCard("ETF 佔比", pct(m.final_etf_ratio)),
+      ].join("");
+
+      document.getElementById("costCard").innerHTML = `
+        <h3>成本明細</h3>
+        <table>
+          <tr><td>累計手續費</td><td>${fmt.format(Math.round(m.total_fees))} 元</td></tr>
+          <tr><td>累計現金利息</td><td>${fmt.format(Math.round(m.total_cash_interest))} 元</td></tr>
+          <tr><td>累計信貸利息</td><td>${fmt.format(Math.round(m.total_loan_interest))} 元</td></tr>
+          <tr><td>淨利息成本</td><td>${fmt.format(Math.round(m.total_loan_interest - m.total_cash_interest))} 元</td></tr>
+          <tr><td>未償還信貸</td><td>${fmt.format(Math.round(m.final_loan))} 元</td></tr>
+        </table>`;
+
+      document.getElementById("benchCard").innerHTML = `
+        <h3>基準比較：${b.label}</h3>
+        <table>
+          <tr><td>最終淨值</td><td>${fmt.format(Math.round(b.final_value))} 元</td></tr>
+          <tr><td>年化報酬</td><td>${pct(b.cagr)}</td></tr>
+          <tr><td>最大回撤</td><td>${pct(b.max_drawdown)}</td></tr>
+          <tr><td>年化波動</td><td>${pct(b.volatility)}</td></tr>
+        </table>`;
+
+      const trades = data.trades;
+      if (trades.length) {
+        const rows = trades.map((t) => `
+          <tr>
+            <td>${t.date}</td>
+            <td class="tag-${t.action}">${t.action === "buy" ? "買入" : "賣出"}</td>
+            <td>${fmt.format(Math.round(t.trade_value))} 元</td>
+            <td>${fmt.format(Math.round(t.fee))} 元</td>
+          </tr>`).join("");
+        document.getElementById("tradesCard").innerHTML = `
+          <h3>最近再平衡紀錄</h3>
+          <table>
+            <thead><tr><th>日期</th><th>動作</th><th>金額</th><th>手續費</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      } else {
+        document.getElementById("tradesCard").innerHTML = "<h3>再平衡紀錄</h3><p style='color:var(--muted)'>本期間無再平衡</p>";
+      }
+
+      destroyCharts();
+      const c = data.chart;
+      const chartDefaults = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#8ba3bc" } } },
+        scales: {
+          x: { ticks: { color: "#8ba3bc", maxTicksLimit: 8 }, grid: { color: "#2d3f56" } },
+          y: { ticks: { color: "#8ba3bc" }, grid: { color: "#2d3f56" } },
+        },
+      };
+
+      charts.netWorth = new Chart(document.getElementById("chartNetWorth"), {
+        type: "line",
+        data: {
+          labels: c.dates,
+          datasets: [
+            { label: "策略淨值", data: c.net_worth, borderColor: "#3b9eff", backgroundColor: "transparent", tension: 0.1, pointRadius: 0, borderWidth: 2 },
+            { label: "100% 0050", data: c.benchmark, borderColor: "#8ba3bc", backgroundColor: "transparent", tension: 0.1, pointRadius: 0, borderWidth: 1.5 },
+          ],
+        },
+        options: chartDefaults,
+      });
+
+      charts.ratio = new Chart(document.getElementById("chartRatio"), {
+        type: "line",
+        data: {
+          labels: c.dates,
+          datasets: [
+            { label: "ETF 佔比", data: c.etf_ratio, borderColor: "#22c55e", backgroundColor: "transparent", tension: 0.1, pointRadius: 0, borderWidth: 2 },
+            { label: "目標", data: c.dates.map(() => c.target_etf_ratio), borderColor: "#ef4444", borderDash: [6, 4], backgroundColor: "transparent", pointRadius: 0, borderWidth: 1.5 },
+          ],
+        },
+        options: { ...chartDefaults, scales: { ...chartDefaults.scales, y: { ...chartDefaults.scales.y, ticks: { ...chartDefaults.scales.y.ticks, callback: (v) => (v * 100).toFixed(0) + "%" } } } },
+      });
+
+      charts.drawdown = new Chart(document.getElementById("chartDrawdown"), {
+        type: "line",
+        data: {
+          labels: c.dates,
+          datasets: [{
+            label: "回撤",
+            data: c.drawdown,
+            borderColor: "#ef4444",
+            backgroundColor: "rgba(239,68,68,0.15)",
+            fill: true,
+            tension: 0.1,
+            pointRadius: 0,
+            borderWidth: 1.5,
+          }],
+        },
+        options: { ...chartDefaults, scales: { ...chartDefaults.scales, y: { ...chartDefaults.scales.y, ticks: { ...chartDefaults.scales.y.ticks, callback: (v) => (v * 100).toFixed(0) + "%" } } } },
+      });
+
+      show("results");
+    }
+
+    document.getElementById("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      show("loading");
+      document.getElementById("submitBtn").disabled = true;
+
+      const payload = {
+        initial_capital: Number(document.getElementById("initial_capital").value),
+        target_cash_ratio: Number(document.getElementById("target_cash_ratio").value) / 100,
+        cash_annual_rate: Number(document.getElementById("cash_annual_rate").value) / 100,
+        credit_amount: Number(document.getElementById("credit_amount").value),
+        credit_annual_rate: Number(document.getElementById("credit_annual_rate").value) / 100,
+        rebalance_mode: document.getElementById("rebalance_mode").value,
+        rebalance_threshold: Number(document.getElementById("rebalance_threshold").value) / 100,
+        start_date: document.getElementById("start_date").value,
+        end_date: document.getElementById("end_date").value || null,
+      };
+
+      try {
+        const res = await fetch("/api/backtest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "回測失敗");
+        renderResults(data);
+      } catch (err) {
+        document.getElementById("error").textContent = err.message;
+        show("error");
+      } finally {
+        document.getElementById("submitBtn").disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
